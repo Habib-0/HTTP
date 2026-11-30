@@ -3,6 +3,8 @@
 #include <netinet/in.h>
 #include <unistd.h>
 #include <sstream>
+#include <string>
+#include <sys/socket.h>
 using namespace std;
 
 int main(){
@@ -37,8 +39,44 @@ int main(){
     int clientSocket = accept(serverSocket,nullptr,nullptr);
     
     //Recive data from client
-    char buffer[1024]= {0};
-    recv(clientSocket,buffer,sizeof(buffer),0);
+    char buffer[1024];
+    ssize_t bytesRead= recv(clientSocket,buffer,sizeof(buffer),0);
+    
+    if (bytesRead <=0){
+        if(bytesRead<0){
+            perror("recv");
+        }
+        close(clientSocket);
+        close (serverSocket);
+        return 1;
+
+    }      
+
+    
+    string method;
+    string path;
+    string version;
+    
+    stringstream requestStream(buffer);
+    requestStream >> method >> path >> version;
+    
+
+    if(path=="/"){
+        cout << "welcome to homepage"<<endl;
+
+    }else if(path=="hello"){
+        cout<<"Hello Habib"<<endl;
+
+    }else {
+
+        cout <<"404 page not found!"<<endl;
+
+    }
+    cout<<"Method"<< method<<endl;
+    cout << "path"<< path<<endl;
+    cout <<"version"<< version<<endl;
+
+
 
     const char* response= 
   
@@ -47,14 +85,12 @@ int main(){
     "Content-Length: 12\r\n"
     "Connection: close\r\n"
     "\r\n"
-    "Connection succeded  !";
+    "Connection succeded!";
 
     send(clientSocket,response,strlen(response),0);
 
 
-
-
-
+    
 
     cout<< "Massage from client:"<<buffer<<endl;
 
